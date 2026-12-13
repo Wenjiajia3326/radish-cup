@@ -51,7 +51,13 @@ typedef enum
     ARM_ACT_SLOT,
 
     /** 张开夹爪：把夹具开到全开位（自动流程放块用；脉宽待标定） */
-    ARM_ACT_GRIP_OPEN
+    ARM_ACT_GRIP_OPEN,
+
+    /** 自动阶段初始化：夹具不动，其余三关节走到伸臂态 */
+    ARM_ACT_AUTO_INIT,
+
+    /** 自动阶段放置到建筑区（表内数值待标定，先全 0） */
+    ARM_ACT_AUTO_PLACE
 } ArmAction_t;
 
 /**
@@ -81,6 +87,22 @@ void App_Arm_Update(void);
  *         A/B 要求空载，C 要求携块，D 不限载荷，不满足则拒绝
  */
 void App_Arm_Set_Action(ArmAction_t action);
+
+/**
+ * @brief 自动阶段初始化：机械臂摆到伸臂态，夹具保持不动
+ * @param  无
+ * @return 无
+ * @note   只在进入自动模式时调用一次；
+ *         若此刻有动作在跑，会先 App_Arm_Stop() 中止（不释力）再摆位
+ */
+void App_Arm_AutoInit(void);
+
+/**
+ * @brief 自动阶段放置：按 s_plan_auto_place 走（数值待标定，当前全 0）
+ * @param  无
+ * @return 无
+ */
+void App_Arm_AutoPlace(void);
 
 /**
  * @brief 查询是否正在执行动作

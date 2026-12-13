@@ -33,6 +33,7 @@
 #include "app_remote.h"
 #include "app_remote_line.h"
 #include "app_line_task.h"
+#include "app_auto_arm.h"
 #include "app_chassis_control.h"
 #include "app_vision.h"
 #include "bsp_uart.h"
@@ -194,6 +195,7 @@ void StartRobotTask(void *argument)
         App_Vision_Update(); // 处理视觉路线、灯色和在线状态。
         App_Robot_Update();  // 推进整机状态：自动流程、调试推进。
         App_Arm_Update();
+        App_Auto_Arm_Update((App_Robot_GetMode() == APP_MODE_COMP_AUTO_V) ? 1U : 0U);
 
         current_ms = HAL_GetTick(); // 记录本轮实际开始处理的毫秒时刻。
         elapsed_ms = current_ms - previous_ms; // 本次减上次，得到实际间隔。

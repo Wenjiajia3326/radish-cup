@@ -5,6 +5,7 @@
  */
 
 #include "app_robot.h"
+#include "app_auto_arm.h"
 #include "app_config.h"
 #include "app_arm.h"
 #include "app_chassis.h"    /* 安全态出口：停车 */
@@ -48,6 +49,8 @@ static void App_Robot_EnterMode(uint8_t mode)
         case APP_MODE_COMP_AUTO_V:
             // 自动路线选择和循迹阶段由统一任务链管理。
             App_Line_Task_Init();
+            App_Auto_Arm_Reset();
+            App_Arm_AutoInit();         // 摆到伸臂态，夹具保持不动
             break;
 
         case APP_MODE_COMP_MANUAL_V:

@@ -273,6 +273,24 @@ static const ArmSegment_t s_plan_grip_open[1] =
     { { 0U, 0U, 0U, 1900U }, 400U }   /* 段 1 夹具 */
 };
 
+/* 自动阶段初始化：夹爪段填 0（不发给夹具），只动底座/下臂/上臂 */
+static const ArmSegment_t s_plan_auto_to_extend[3] =
+{
+    { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 1 底座 */
+    { { 0U, 2050U, 0U, 0U }, 700U },   /* 段 2 下臂 */
+    { { 0U, 0U, 1000U, 0U }, 550U }   /* 段 3 上臂 */
+};
+
+/* 自动阶段放置到建筑区：数值待标定，先全 0（0 = 本段不发指令） */
+static const ArmSegment_t s_plan_auto_place[5] =
+{
+    { { 0U, 0U, 0U, 0U }, 550U },   /* 段 1 待标定 */
+    { { 0U, 0U, 0U, 0U }, 550U },   /* 段 2 待标定 */
+    { { 0U, 0U, 0U, 0U }, 550U },   /* 段 3 待标定 */
+    { { 0U, 0U, 0U, 0U }, 550U },   /* 段 4 待标定 */
+    { { 0U, 0U, 0U, 0U }, 550U }   /* 段 5 待标定 */
+};
+
 /** 当前动作 */
 static ArmAction_t s_action;
 
@@ -300,6 +318,8 @@ static const char *App_Arm_ActionName(ArmAction_t action)
         case ARM_ACT_STOW:    return "STOW";
         case ARM_ACT_SLOT:    return "SLOT";
         case ARM_ACT_GRIP_OPEN: return "GRIP_OPEN";
+        case ARM_ACT_AUTO_INIT: return "AUTO_INIT";
+        case ARM_ACT_AUTO_PLACE: return "AUTO_PLACE";
         default:              return "?";
     }
 }
@@ -313,6 +333,9 @@ static const char *App_Arm_ActionName(ArmAction_t action)
  */
 static const ArmPlan_t *App_Arm_Resolve_Plan(ArmAction_t action, ArmPose_t pose)
 {
+
+    static const ArmPlan_t plan_auto_to_extend  = { s_plan_auto_to_extend,  3U };
+    static const ArmPlan_t plan_auto_place      = { s_plan_auto_place,      5U };
     static const ArmPlan_t plan_other_to_extend = { s_plan_other_to_extend, 5U };
     static const ArmPlan_t plan_stow_to_extend  = { s_plan_stow_to_extend,  6U };
     static const ArmPlan_t plan_extended_to_safe = { s_plan_extended_to_safe, 3U };
@@ -329,6 +352,17 @@ static const ArmPlan_t *App_Arm_Resolve_Plan(ArmAction_t action, ArmPose_t pose)
     static const ArmPlan_t plan_stow_to_slot_1  = { s_plan_stow_to_slot_1,  9U };
     static const ArmPlan_t plan_stow_to_slot_2  = { s_plan_stow_to_slot_2,  9U };
     static const ArmPlan_t plan_grip_open       = { s_plan_grip_open,       1U };
+
+    /* 自动阶段两个动作不看姿态，无条件走自己的表 */
+    if (action == ARM_ACT_AUTO_INIT)
+    {
+        return &plan_auto_to_extend;
+    }
+
+    if (action == ARM_ACT_AUTO_PLACE)
+    {
+        return &plan_auto_place;
+    }
 
     switch (action)
     {
@@ -441,9 +475,13 @@ static void App_Arm_Renew_State(void)
     {
         s_pose = ARM_POSE_SLOT;
     }
-    else if (s_action == ARM_ACT_PREPARE)
+    else if ((s_action == ARM_ACT_PREPARE) || (s_action == ARM_ACT_AUTO_INIT))
     {
-        s_pose = ARM_POSE_EXTENDED;     /* 夹取预备走完 = 伸臂态（取/放位） */
+        s_pose = ARM_POSE_EXTENDED;     /* 夹取预备 / 自动初始化走完 = 伸臂态 */
+    }
+    else if (s_action == ARM_ACT_AUTO_PLACE)
+    {
+        s_pose = ARM_POSE_OTHER;        /* 建筑区位置不属于五种姿态 */
     }
     else
     {
@@ -677,6 +715,25 @@ static void App_Arm_Jog_Joint(ArmJoint_t joint, int16_t delta)
      * 修完仍按原姿态选表（否则一推杆姿态就丢，后续动作会走错路） */
 
     Servo_Move(s_servo_id[joint], (uint16_t)pulse, ARM_JOG_T_MS);
+}
+
+void App_Arm_AutoInit(void)
+{
+    /* 只在进入自动模式时调用一次。此刻若有动作在跑，先中止它：
+     * 机械臂动作的推进就在调用者所在的主循环里，所以这里绝不能等待，
+     * 等待等于自己等自己（死锁）。Stop 不释力，臂会停在当前位置。 */
+    if (s_action != ARM_ACT_FREE)
+    {
+        App_Arm_Stop();
+        LOG("arm auto init: 中止原动作，改走伸臂态\r\n");
+    }
+
+    App_Arm_Set_Action(ARM_ACT_AUTO_INIT);
+}
+
+void App_Arm_AutoPlace(void)
+{
+    App_Arm_Set_Action(ARM_ACT_AUTO_PLACE);
 }
 
 void App_Arm_SelectNextSlot(void)
