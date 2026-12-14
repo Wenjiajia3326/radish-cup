@@ -278,13 +278,9 @@ static const ArmSegment_t s_plan_auto_to_extend[3] =
 };
 
 /* 自动阶段放置到建筑区：数值待标定，先全 0（0 = 本段不发指令） */
-static const ArmSegment_t s_plan_auto_place[5] =
+static const ArmSegment_t s_plan_auto_place[1] =
 {
-    { { 0U, 0U, 0U, 0U }, 550U },   /* 段 1 待标定 */
-    { { 0U, 0U, 0U, 0U }, 550U },   /* 段 2 待标定 */
-    { { 0U, 0U, 0U, 0U }, 550U },   /* 段 3 待标定 */
-    { { 0U, 0U, 0U, 0U }, 550U },   /* 段 4 待标定 */
-    { { 0U, 0U, 0U, 0U }, 550U }   /* 段 5 待标定 */
+    { { 0U, 0U, 0U, 1900U }, 350U }   /* 段 1 夹具：快速松爪 */
 };
 
 /** 当前动作 */
@@ -331,7 +327,7 @@ static const ArmPlan_t *App_Arm_Resolve_Plan(ArmAction_t action, ArmPose_t pose)
 {
 
     static const ArmPlan_t plan_auto_to_extend  = { s_plan_auto_to_extend,  3U };
-    static const ArmPlan_t plan_auto_place      = { s_plan_auto_place,      5U };
+    static const ArmPlan_t plan_auto_place      = { s_plan_auto_place,      1U };
     static const ArmPlan_t plan_other_to_extend = { s_plan_other_to_extend, 5U };
     static const ArmPlan_t plan_stow_to_extend  = { s_plan_stow_to_extend,  6U };
     static const ArmPlan_t plan_extended_to_safe = { s_plan_extended_to_safe, 3U };
