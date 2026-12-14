@@ -104,7 +104,7 @@ static const int8_t s_jog_direction[ARM_JOINT_NUM] = { 1, -1, -1, -1 };
 static const ArmSegment_t s_plan_other_to_extend[5] =
 {
     { { 0U, 0U, 0U, 1900U }, 550U },   /* 段 1 夹具 */
-    { { 0U, 0U, 970U, 0U }, 450U },   /* 段 2 上臂 */
+    { { 0U, 0U, 970U, 0U }, 300U },   /* 段 2 上臂 */
     { { 0U, 1400U, 0U, 0U }, 700U },   /* 段 3 下臂 */
     { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 4 底座 */
     { { 0U, 2050U, 0U, 0U }, 700U }   /* 段 5 下臂 */
@@ -130,28 +130,24 @@ static const ArmSegment_t s_plan_extended_to_safe[3] =
 };
 
 /* 伸臂态 → 槽位：= 伸臂到安全 + 安全位到槽位，两张表首尾相接 */
-static const ArmSegment_t s_plan_extended_to_slot_1[8] =
+static const ArmSegment_t s_plan_extended_to_slot_1[6] =
 {
-    { { 0U, 1400U, 0U, 0U }, 700U },   /* 段 1 下臂 */
-    { { 0U, 0U, 1050U, 0U }, 550U },   /* 段 2 上臂 */
-    { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 3 底座 */
-    { { 1640U, 0U, 0U, 0U }, 500U },   /* 段 4 底座 */
-    { { 0U, 1450U, 0U, 0U }, 550U },   /* 段 5 下臂 */
-    { { 0U, 0U, 1670U, 0U }, 550U },   /* 段 6 上臂 */
-    { { 0U, 1600U, 0U, 0U }, 550U },   /* 段 7 下臂 */
-    { { 0U, 0U, 0U, 1850U }, 550U }   /* 段 8 夹具 */
+    { { 0U, 1450U, 0U, 0U }, 700U },   /* 段 1 下臂 */
+    { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 2 底座 */
+    { { 1640U, 0U, 0U, 0U }, 500U },   /* 段 3 底座 */
+    { { 0U, 0U, 1670U, 0U }, 450U },   /* 段 4 上臂 */
+    { { 0U, 1600U, 0U, 0U }, 550U },   /* 段 5 下臂 */
+    { { 0U, 0U, 0U, 1850U }, 550U }   /* 段 6 夹具 */
 };
 
-static const ArmSegment_t s_plan_extended_to_slot_2[8] =
+static const ArmSegment_t s_plan_extended_to_slot_2[6] =
 {
-    { { 0U, 1400U, 0U, 0U }, 700U },   /* 段 1 下臂 */
-    { { 0U, 0U, 1050U, 0U }, 550U },   /* 段 2 上臂 */
-    { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 3 底座 */
-    { { 1350U, 0U, 0U, 0U }, 500U },   /* 段 4 底座 */
-    { { 0U, 1450U, 0U, 0U }, 550U },   /* 段 5 下臂 */
-    { { 0U, 0U, 1660U, 0U }, 550U },   /* 段 6 上臂 */
-    { { 0U, 1610U, 0U, 0U }, 550U },   /* 段 7 下臂 */
-    { { 0U, 0U, 0U, 1850U }, 550U }   /* 段 8 夹具 */
+    { { 0U, 1450U, 0U, 0U }, 700U },   /* 段 1 下臂 */
+    { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 2 底座 */
+    { { 1350U, 0U, 0U, 0U }, 500U },   /* 段 3 底座 */
+    { { 0U, 0U, 1660U, 0U }, 450U },   /* 段 4 上臂 */
+    { { 0U, 1610U, 0U, 0U }, 550U },   /* 段 5 下臂 */
+    { { 0U, 0U, 0U, 1850U }, 550U }   /* 段 6 夹具 */
 };
 
 /* 安全位（从其它态 / 位置未知）：5 段，先把夹具收到 1500 */
@@ -339,8 +335,8 @@ static const ArmPlan_t *App_Arm_Resolve_Plan(ArmAction_t action, ArmPose_t pose)
     static const ArmPlan_t plan_other_to_extend = { s_plan_other_to_extend, 5U };
     static const ArmPlan_t plan_stow_to_extend  = { s_plan_stow_to_extend,  6U };
     static const ArmPlan_t plan_extended_to_safe = { s_plan_extended_to_safe, 3U };
-    static const ArmPlan_t plan_extended_to_slot_1 = { s_plan_extended_to_slot_1, 8U };
-    static const ArmPlan_t plan_extended_to_slot_2 = { s_plan_extended_to_slot_2, 8U };
+    static const ArmPlan_t plan_extended_to_slot_1 = { s_plan_extended_to_slot_1, 6U };
+    static const ArmPlan_t plan_extended_to_slot_2 = { s_plan_extended_to_slot_2, 6U };
     static const ArmPlan_t plan_other_to_safe   = { s_plan_other_to_safe,   4U };
     static const ArmPlan_t plan_stow_to_safe    = { s_plan_stow_to_safe,    4U };
     static const ArmPlan_t plan_slot_to_safe    = { s_plan_slot_to_safe,    4U };
