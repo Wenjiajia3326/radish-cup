@@ -350,9 +350,9 @@ static void App_Selftest_ArmGuard(void)
     ok = (uint8_t)((App_Arm_IsBusy() != 0U) && (App_Arm_GetAction() == ARM_ACT_PREPARE));
     App_Selftest_Report("arm busy ignores new", ok);
 
-    /* Stop：清动作，且不再算收纳 */
+    /* Stop：清动作 */
     App_Arm_Stop();
-    ok = (uint8_t)((App_Arm_IsBusy() == 0U) && (App_Arm_IsStowed() == 0U));
+    ok = (uint8_t)(App_Arm_IsBusy() == 0U);
     App_Selftest_Report("arm stop clears", ok);
 
     /* 安全位 / 收纳 / 槽位 都应被接受 */

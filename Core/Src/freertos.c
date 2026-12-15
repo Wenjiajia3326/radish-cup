@@ -235,10 +235,6 @@ void StartRobotTask(void *argument)
             // 载荷维度已取消 —— 夹爪改手动后主控不知道有没有携块。
             switch (App_Arm_GetPose())
             {
-                case ARM_POSE_STOW:
-                    drive_scale = (float)CHASSIS_LIMIT_STOW_PCT / 100.0f;
-                    break;
-
                 case ARM_POSE_SAFE:
                     drive_scale = (float)CHASSIS_LIMIT_SAFE_PCT / 100.0f;
                     break;
