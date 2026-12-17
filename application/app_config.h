@@ -75,7 +75,7 @@
 #define RC_ROT_FAST_PCT                 100     ///< 快速旋转输出（百分比）
 #define RC_ROT_SLOW_PCT                 40      ///< 精细旋转输出（百分比，数值待定）
 #define RC_RX_WARN_MS                   150U    ///< 丢帧告警阈值（ms）
-#define RC_RX_LOST_MS                   1200U   ///< 判定链路丢失（ms）；30Hz 下 300ms 太容易误判
+#define RC_RX_LOST_MS                   3000U   ///< 判定链路丢失（ms）；30Hz 下 300ms 太容易误判
 #define RC_SEQ_MISS_WARN                5U      ///< 单次 seq 跳变超过该值即记一次链路抖动
 #define RC_BTN_DEBOUNCE_MS              20U     ///< 按键消抖时间（ms）
 #define RC_STOP_RAMP_MS                 200U    ///< 摇杆归零/停车斜坡（ms）
