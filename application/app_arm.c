@@ -281,13 +281,14 @@ static const ArmSegment_t s_plan_auto_to_extend[4] =
     { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 1 底座 */
     { { 0U, 1900U, 0U, 0U }, 350U },   /* 段 2 下臂 */
     { { 0U, 2050U, 0U, 0U }, 300U },   /* 段 3 下臂 */
-    { { 0U, 0U, 1000U, 0U }, 550U }   /* 段 4 上臂 */
+    { { 0U, 0U, 900U, 0U }, 550U }   /* 段 4 上臂 */
 };
 
 /* 自动阶段放置到建筑区：数值待标定，先全 0（0 = 本段不发指令） */
-static const ArmSegment_t s_plan_auto_place[1] =
+static const ArmSegment_t s_plan_auto_place[2] =
 {
-    { { 0U, 0U, 0U, 1900U }, 350U }   /* 段 1 夹具：快速松爪 */
+    { { 0U, 0U, 1000U, 0U }, 400U },   /* 段 1 上臂 */
+    { { 0U, 0U, 0U, 1900U }, 350U }   /* 段 2 夹具：松爪 */
 };
 
 /** 当前动作 */
@@ -334,7 +335,7 @@ static const ArmPlan_t *App_Arm_Resolve_Plan(ArmAction_t action, ArmPose_t pose)
 {
 
     static const ArmPlan_t plan_auto_to_extend  = { s_plan_auto_to_extend,  4U };
-    static const ArmPlan_t plan_auto_place      = { s_plan_auto_place,      1U };
+    static const ArmPlan_t plan_auto_place      = { s_plan_auto_place,      2U };
     static const ArmPlan_t plan_other_to_stow_1    = { s_plan_other_to_stow_1,    8U };
     static const ArmPlan_t plan_other_to_stow_2    = { s_plan_other_to_stow_2,    8U };
     static const ArmPlan_t plan_safe_to_stow_1     = { s_plan_safe_to_stow_1,     5U };

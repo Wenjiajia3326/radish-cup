@@ -56,7 +56,7 @@
 #define VISION_LIGHT_YELLOW              3U      ///< 黄灯
 
 /* ===================== 二、视觉消息参数（owner：电控B） ===================== */
-#define VISION_CONF_MIN                 75U     ///< 置信度阈值（0-100，视觉C 确认）
+#define VISION_CONF_MIN                 55U     ///< 置信度阈值（0-100，视觉C 确认）
 #define VISION_MSG_TTL_MS               200U    ///< 消息有效期（ms）
 #define VISION_HB_TIMEOUT_MS            3000U   ///< 心跳超时（ms）
 
