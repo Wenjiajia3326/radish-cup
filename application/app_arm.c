@@ -101,13 +101,14 @@ static const int8_t s_jog_direction[ARM_JOINT_NUM] = { 1, -1, -1, -1 };
  * 底座：底盘未改，所有底座段一律 1500（不转）。 */
 
 /* 夹取预备：5 段 */
-static const ArmSegment_t s_plan_to_extend[5] =
+static const ArmSegment_t s_plan_to_extend[6] =
 {
     { { 0U, 0U, 0U, 1900U }, 550U },   /* 段 1 夹具 */
     { { 0U, 0U, 970U, 0U }, 300U },   /* 段 2 上臂 */
     { { 0U, 1400U, 0U, 0U }, 700U },   /* 段 3 下臂 */
     { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 4 底座 */
-    { { 0U, 2050U, 0U, 0U }, 700U }   /* 段 5 下臂 */
+    { { 0U, 1900U, 0U, 0U }, 400U },   /* 段 5 下臂（原段5 拆两段） */
+    { { 0U, 2050U, 0U, 0U }, 300U }   /* 段 6 下臂 */
 };
 /* 安全位（从伸臂态）：3 段，不动夹具 */
 static const ArmSegment_t s_plan_extended_to_safe[3] =
@@ -275,11 +276,12 @@ static const ArmSegment_t s_plan_grip_open[1] =
 };
 
 /* 自动阶段初始化：夹爪段填 0（不发给夹具），只动底座/下臂/上臂 */
-static const ArmSegment_t s_plan_auto_to_extend[3] =
+static const ArmSegment_t s_plan_auto_to_extend[4] =
 {
     { { 1500U, 0U, 0U, 0U }, 350U },   /* 段 1 底座 */
-    { { 0U, 2050U, 0U, 0U }, 700U },   /* 段 2 下臂 */
-    { { 0U, 0U, 1000U, 0U }, 550U }   /* 段 3 上臂 */
+    { { 0U, 1900U, 0U, 0U }, 400U },   /* 段 2 下臂 */
+    { { 0U, 2050U, 0U, 0U }, 300U },   /* 段 3 下臂 */
+    { { 0U, 0U, 1000U, 0U }, 550U }   /* 段 4 上臂 */
 };
 
 /* 自动阶段放置到建筑区：数值待标定，先全 0（0 = 本段不发指令） */
@@ -331,7 +333,7 @@ static const char *App_Arm_ActionName(ArmAction_t action)
 static const ArmPlan_t *App_Arm_Resolve_Plan(ArmAction_t action, ArmPose_t pose)
 {
 
-    static const ArmPlan_t plan_auto_to_extend  = { s_plan_auto_to_extend,  3U };
+    static const ArmPlan_t plan_auto_to_extend  = { s_plan_auto_to_extend,  4U };
     static const ArmPlan_t plan_auto_place      = { s_plan_auto_place,      1U };
     static const ArmPlan_t plan_other_to_stow_1    = { s_plan_other_to_stow_1,    8U };
     static const ArmPlan_t plan_other_to_stow_2    = { s_plan_other_to_stow_2,    8U };
@@ -339,7 +341,7 @@ static const ArmPlan_t *App_Arm_Resolve_Plan(ArmAction_t action, ArmPose_t pose)
     static const ArmPlan_t plan_safe_to_stow_2     = { s_plan_safe_to_stow_2,     5U };
     static const ArmPlan_t plan_extended_to_stow_1 = { s_plan_extended_to_stow_1, 6U };
     static const ArmPlan_t plan_extended_to_stow_2 = { s_plan_extended_to_stow_2, 6U };
-    static const ArmPlan_t plan_to_extend = { s_plan_to_extend, 5U };
+    static const ArmPlan_t plan_to_extend = { s_plan_to_extend, 6U };
     static const ArmPlan_t plan_extended_to_safe = { s_plan_extended_to_safe, 3U };
     static const ArmPlan_t plan_extended_to_slot_1 = { s_plan_extended_to_slot_1, 6U };
     static const ArmPlan_t plan_extended_to_slot_2 = { s_plan_extended_to_slot_2, 6U };
