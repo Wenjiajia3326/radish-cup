@@ -5,10 +5,15 @@
             "label": "Configure Debug",
             "type": "process",
             "command": "C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/cmake/4.3.1+st.1/bin/cmake.exe",
-            "args": ["--preset", "Debug"],
+            "args": [
+                "--preset",
+                "Debug"
+            ],
             "options": {
                 "cwd": "${workspaceFolder}",
-                "env": {"PATH": "C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin;C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/ninja/1.13.2+st.1/bin;${env:PATH}"}
+                "env": {
+                    "PATH": "C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin;C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/ninja/1.13.2+st.1/bin;${env:PATH}"
+                }
             },
             "problemMatcher": []
         },
@@ -16,14 +21,65 @@
             "label": "Build Debug",
             "type": "process",
             "command": "C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/cmake/4.3.1+st.1/bin/cmake.exe",
-            "args": ["--build", "--preset", "Debug"],
+            "args": [
+                "--build",
+                "--preset",
+                "Debug"
+            ],
             "dependsOn": "Configure Debug",
             "options": {
                 "cwd": "${workspaceFolder}",
-                "env": {"PATH": "C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin;C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/ninja/1.13.2+st.1/bin;${env:PATH}"}
+                "env": {
+                    "PATH": "C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin;C:/Users/jiajiawen/AppData/Local/stm32cube/bundles/ninja/1.13.2+st.1/bin;${env:PATH}"
+                }
             },
-            "group": {"kind": "build", "isDefault": true},
-            "problemMatcher": ["$gcc"]
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Build Vision Red",
+            "type": "process",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/tests/auto_flow/build_routes.ps1",
+                "-Side",
+                "Red"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Build Vision Blue",
+            "type": "process",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/tests/auto_flow/build_routes.ps1",
+                "-Side",
+                "Blue"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
         }
     ]
 }

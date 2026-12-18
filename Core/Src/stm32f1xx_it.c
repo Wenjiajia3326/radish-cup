@@ -20,6 +20,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "stm32f1xx_it.h"
+#include "bsp_log.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 /* USER CODE END Includes */
@@ -93,6 +94,21 @@ void NMI_Handler(void)
 void HardFault_Handler(void)
 {
   /* USER CODE BEGIN HardFault_IRQn 0 */
+
+  /* 死机时至少留一条线索：串口打一行，然后自动复位，
+   * 避免"毫无反应、只能拔电重上"这种状态。 */
+  {
+    volatile uint32_t delay;
+
+    BSP_Log_Print("\r\n!! HARDFAULT !! reboot\r\n");
+
+    for (delay = 0U; delay < 2000000U; delay++)
+    {
+      /* 等串口把这一行发完 */
+    }
+
+    NVIC_SystemReset();
+  }
 
   /* USER CODE END HardFault_IRQn 0 */
   while (1)
