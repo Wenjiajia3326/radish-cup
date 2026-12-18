@@ -281,8 +281,10 @@ static void App_Remote_HandleFrame(const RemoteData_t *data)
     App_Robot_SetSlot(data->slot);
     /* 摇杆与旋转 */
     App_Remote_ApplyStick(data->vx, data->vy);
-    s_vx2 = data->vx2;                  /* 右杆上下 */
-    s_vy2 = data->vy2;                  /* 右杆左右 */
+    /* 右杆也要过死区：手轮没有死区时，回中的零点残余会被累加器积分，
+     * 每 0.33 秒就推出 1 个脉冲，臂会"没人动却自己慢慢塌下来"。 */
+    s_vx2 = App_Remote_ApplyDeadzone(data->vx2);   /* 右杆上下 */
+    s_vy2 = App_Remote_ApplyDeadzone(data->vy2);   /* 右杆左右 */
     App_Remote_ApplyRotate(data->btn_low);
 
     /* 按键边沿：本帧按下且上一帧没按 */
