@@ -15,11 +15,11 @@ typedef struct
 typedef struct
 {
     uint8_t gap_active;            // 当前是否处于断线跨越窗口。
-    uint8_t gap_done;              // 断线跨越是否已完成。
+    uint8_t gap_done;              // 是否已成功跨过至少一次断线。
     uint8_t segment_done;          // 第二段路线是否达到完成条件。
 } AppLineTunnelStatus;
 
-// 设置第二段任务状态和从第二段起点累计的里程，单位米。
+// 直角回正后启用，里程只用于限制单次跨线距离。
 void App_Line_Tunnel_SetProgress(uint8_t enabled, float progress_m);
 // 根据当前探头图案更新断线跨越状态；返回本拍处理结果。
 AppLineTunnelResult App_Line_Tunnel_Update(const LinePattern *pattern,

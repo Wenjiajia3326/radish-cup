@@ -173,13 +173,6 @@ void StartRobotTask(void *argument)
 
     // 仅启动一次，保存底盘是否准备成功。
     chassis_ready = App_Chassis_Start(); // 检查配置并初始化底盘，把启动结果保存下来。
-#if (CHASSIS_LINE_TEST_STANDALONE != 0)
-    if (chassis_ready != 0U)
-    {
-        // 只在上电初始化后进入一次；停车或故障后不会每拍自动重启。
-        App_Robot_ApplyMode(APP_MODE_COMP_AUTO_V);
-    }
-#endif
 
     // 在进入循环前建立时间起点，避免第一次使用未初始化的值。
     previous_ms = HAL_GetTick(); // 读取当前毫秒计时，作为第一次计算间隔的起点。
@@ -216,10 +209,8 @@ void StartRobotTask(void *argument)
 
         mode = App_Robot_GetMode();
 
-        // 独立循迹试车的模式1允许无遥控运行，其他模式仍要求链路正常。
         drive_ok = (uint8_t)(
-            ((App_Remote_IsLinkOk() != 0U) ||
-             (CHASSIS_LINE_TEST_STANDALONE && mode == APP_MODE_COMP_AUTO_V)) &&
+            (App_Remote_IsLinkOk() != 0U) &&
             (App_Arm_IsBusy() == 0U) &&
             (App_Chassis_GetStatus() != CHASSIS_STATUS_FAULT) &&
             ((mode != APP_MODE_COMP_AUTO_V) || (CHASSIS_AUTO_MOTION_READY != 0U)) &&

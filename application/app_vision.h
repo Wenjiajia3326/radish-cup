@@ -1,10 +1,10 @@
 /**
  * @file    app_vision.h
- * @brief   视觉消息有效性：路线锁存、灯色时效、心跳在线判断。
+ * @brief   视觉消息有效性：路线更新、灯色时效、心跳在线判断。
  * @owner   电控B
  *
  * 规则来源：《萝卜杯_视觉串口协议 V1.0》+《启动与断线机制》
- *   1) 0x10 选路：1 Hz；收到第一条 conf >= 门限 且 route 1~3 的帧后**锁存**，之后不再改；
+ *   1) 0x10 选路：1 Hz；保留最近一条 conf >= 门限 且 route 1~3 的结果；
  *   2) 0x11 灯色：20 Hz；ttl 内有效，过期即视为"没看见"（返回 0）；
  *   3) 0x12 心跳：1 Hz；超过 VISION_HB_TIMEOUT_MS 没收到 → 视觉离线；
  *      state.bit0 = 0 表示相机异常，但视觉进程仍在（vision_ok 仍为 1）；
@@ -25,7 +25,7 @@
 void App_Vision_Init(void);
 
 /**
- * @brief 10 ms 主环：取完缓冲里所有视觉帧，更新路线锁存/灯色时效/在线状态
+ * @brief 10 ms 主环：取完缓冲里所有视觉帧，更新路线更新/灯色时效/在线状态
  * @param  无
  * @return 无
  * @note   非阻塞
@@ -33,9 +33,9 @@ void App_Vision_Init(void);
 void App_Vision_Update(void);
 
 /**
- * @brief 取已锁定的路线
- * @return 0 = 尚未锁定；1~3 = 已锁定的路线
- * @note   锁定后不会再变（即使之后收到不同 route 也忽略）
+ * @brief 取最近有效路线
+ * @return 0 = 尚未识别；1~3 = 最近有效路线
+ * @note   实际行驶路线由循迹任务在分叉处锁定
  */
 uint8_t App_Vision_GetRoute(void);
 
@@ -45,6 +45,9 @@ uint8_t App_Vision_GetRoute(void);
  * @note   超过 ttl（VISION_MSG_TTL_MS）自动作废，返回 0
  */
 uint8_t App_Vision_GetLight(void);
+
+/// @brief 清除转角前缓存的灯色，保留路线和视觉心跳。
+void App_Vision_ClearLight(void);
 
 /**
  * @brief 查询视觉是否在线

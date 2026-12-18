@@ -9,6 +9,7 @@
 #include "app_line_merge.h"
 #include "app_line_ring.h"
 #include "app_line_route.h"
+#include "app_chassis_control.h"
 #include <math.h>
 
 static RemoteLineSample line_sample; // 最近一拍探头、目标速度和阶段诊断快照。
@@ -22,18 +23,20 @@ void App_Remote_Line_SetJunction(int8_t side, uint8_t mode)
     App_Line_Ring_SetDirection(&ring, side, mode);
 }
 
-// 起步分叉动作由路线任务配置；方向或使能状态变化时重新初始化。
-void App_Remote_Line_SetRouteStart(int8_t side, uint8_t enabled)
+// 起步分叉动作由路线任务配置；途中更新数字不重置出框里程。
+void App_Remote_Line_SetRouteStart(int8_t side, uint8_t mode)
 {
   const int8_t direction = side > 0 ? 1 : (side < 0 ? -1 : 0);
-  if (!enabled)
+  if (mode == ROUTE_START_OFF)
   {
     route_start_enabled = 0U;
     App_Line_Route_Start(&route_start, 0);
     return;
   }
-  if (!route_start_enabled || route_start.direction != direction)
+  if (!route_start_enabled)
     App_Line_Route_Start(&route_start, direction);
+  route_start.direction = direction;
+  route_start.waiting_digit = mode == ROUTE_START_PENDING;
   route_start_enabled = 1U;
 }
 
@@ -44,7 +47,9 @@ uint8_t App_Remote_Line_GetRouteStartDone(void)
 
 uint8_t App_Remote_Line_GetRouteMarkerSeen(void)
 {
-  return route_start.stage != APP_LINE_ROUTE_WAIT_MARKER;
+  return route_start_enabled && (route_start.stage == APP_LINE_ROUTE_ADVANCE ||
+    route_start.stage == APP_LINE_ROUTE_TURN || route_start.stage == APP_LINE_ROUTE_ALIGN ||
+    route_start.stage == APP_LINE_ROUTE_DONE);
 }
 // 开关曲线宽黑区域处理。
 void App_Remote_Line_SetWideCrossing(uint8_t enabled)
@@ -170,8 +175,8 @@ static uint8_t UpdateSecondSegment(const LinePattern *pattern, float sample_dt,
     const AppLineTunnelStatus status = App_Line_Tunnel_GetStatus();
     if (status.gap_active || tunnel.reacquired) line_sample.searching = 0U;
     if (tunnel.reacquired) {
-        follow.white_time = follow.lost_time = follow.unclear_time = 0.0f;
-        follow.pd.valid = 0U;
+        // 接回黑线后按当前探头重新计算，清除断线前的转向记忆。
+        Line_Track_Reset(&follow, &follow_config);
     }
     if (!tunnel.handled) return 0U;
     if (tunnel.stop_reason) {
@@ -217,8 +222,15 @@ static uint8_t Update(uint8_t selected, uint8_t permitted, float dt_s)
     LinePattern pattern;
     uint8_t helper_result;
     if (!ReadLineSample(&input, &pattern, &target)) return 0U;
-    if (route_start_enabled &&
-        App_Line_Route_Update(&route_start, &input, &pattern, &target)) {
+    if (route_start_enabled && App_Line_Route_Trial(&route_start, &input, &pattern,
+        Chassis_Control_GetOdometry(), Chassis_Control_GetYaw().radians, sample_dt, &target)) {
+        if (route_start.stage == APP_LINE_ROUTE_FAILED) {
+            line_sample.stop_reason = 19U;
+            follow.failed = 1U;
+            return Submit(&target, 0U);
+        }
+        if (route_start.stage == APP_LINE_ROUTE_ADVANCE)
+            Line_Track_Reset(&follow, &follow_config);
         line_sample.searching = 0U;
         return Submit(&target, permitted);
     }

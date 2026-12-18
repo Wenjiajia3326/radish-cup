@@ -16,7 +16,8 @@ void App_Remote_Line_SetWideCrossing(uint8_t enabled);//宽黑处理
 void App_Remote_Line_SetSecondSegment(uint8_t enabled,float progress_m);
 void App_Remote_Line_SetJunction(int8_t side, uint8_t mode);
 /// @brief 启用起步分叉选线；side 为 +左、-右、0直行。
-void App_Remote_Line_SetRouteStart(int8_t side, uint8_t enabled);
+enum { ROUTE_START_OFF, ROUTE_START_READY, ROUTE_START_PENDING };
+void App_Remote_Line_SetRouteStart(int8_t side, uint8_t mode);
 /// @brief 查询分叉动作是否已重新接上单条中线。
 uint8_t App_Remote_Line_GetRouteStartDone(void);
 /// @brief 查询起点全黑分叉标记是否已触发。

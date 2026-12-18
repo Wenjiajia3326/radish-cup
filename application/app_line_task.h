@@ -62,6 +62,14 @@ typedef struct {
     float vx, wz, approach_m, pass_m, pass_s; // 目标速度、圆环接近里程、汇合通过里程和时间。
 } LineHandoffDiagnostic;
 extern volatile LineHandoffDiagnostic line_handoff_diag;
+typedef struct {
+    uint32_t tick_ms;
+    float exit_m;
+    uint8_t light, confidence, stage, lap_stage, exit_line_seen, corner_seen;
+} LineLightEvent;
+extern volatile LineLightEvent line_stop_light;
+/// @brief 保存最近一帧有效红黄灯到达时的任务现场。
+void App_Line_Task_RecordLight(uint32_t tick_ms, uint8_t light, uint8_t confidence);
 /// @brief 自动循迹周期入口：更新阶段、执行控制并确认阶段结果。
 uint8_t App_Line_Task_Run(uint8_t active, uint8_t permitted, float dt_s);
 /// @brief 自动模式进入时清除上次流程状态，不启动电机。

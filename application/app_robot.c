@@ -135,10 +135,6 @@ void App_Robot_ApplyMode(uint8_t mode)
 
 void App_Robot_OnLinkLost(void)
 {
-#if (CHASSIS_LINE_TEST_STANDALONE != 0)
-    // 独立试车允许没有遥控器；其他模式仍沿用失联安全停车。
-    if (s_mode == APP_MODE_COMP_AUTO_V) return;
-#endif
     if (s_mode == APP_MODE_INIT_V)
     {
         return;

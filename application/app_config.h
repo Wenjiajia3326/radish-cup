@@ -56,7 +56,9 @@
 #define VISION_LIGHT_YELLOW              3U      ///< 黄灯
 
 /* ===================== 二、视觉消息参数（owner：电控B） ===================== */
-#define VISION_CONF_MIN                 75U     ///< 置信度阈值（0-100，视觉C 确认）
+#define VISION_CONF_MIN                 75U     ///< 数字和绿灯的最低置信度
+#define VISION_STOP_LIGHT_CONF_MIN      55U     ///< 红灯、黄灯的最低置信度
+#define VISION_GREEN_CONFIRM_FRAMES     1U      ///< 连续有效绿灯消息数
 #define VISION_MSG_TTL_MS               200U    ///< 消息有效期（ms）
 #define VISION_HB_TIMEOUT_MS            3000U   ///< 心跳超时（ms）
 
@@ -75,7 +77,7 @@
 #define RC_ROT_FAST_PCT                 100     ///< 快速旋转输出（百分比）
 #define RC_ROT_SLOW_PCT                 40      ///< 精细旋转输出（百分比，数值待定）
 #define RC_RX_WARN_MS                   150U    ///< 丢帧告警阈值（ms）
-#define RC_RX_LOST_MS                   1200U   ///< 判定链路丢失（ms）；30Hz 下 300ms 太容易误判
+#define RC_RX_LOST_MS                   3000U   ///< 判定链路丢失（ms）；30Hz 下 300ms 太容易误判
 #define RC_SEQ_MISS_WARN                5U      ///< 单次 seq 跳变超过该值即记一次链路抖动
 #define RC_BTN_DEBOUNCE_MS              20U     ///< 按键消抖时间（ms）
 #define RC_STOP_RAMP_MS                 200U    ///< 摇杆归零/停车斜坡（ms）
@@ -250,22 +252,35 @@
 // 红方出口侧偏好，只在等距候选时使用，不是固定转向。
 #define CHASSIS_MERGE_ROUTE1_DIRECTION (-1)
 #define CHASSIS_MERGE_ROUTE3_DIRECTION 1
-#ifndef CHASSIS_MERGE_TRIAL_ROUTE
-#define CHASSIS_MERGE_TRIAL_ROUTE 3U // 1左折线、2中间直角、3右曲线（红方图示）。
-#endif
+// 起点选路。车心到探头的距离需要实测。
+#define ROUTE_CLEAR_START_M 0.060f
+#define ROUTE_FIND_MAX_M 0.40f
+#define ROUTE_SENSOR_LEAD_M 0.045f
+#define ROUTE_TURN_MIN_RAD 1.10f
+#define ROUTE_TURN_MAX_RAD 2.18f
+#define ROUTE_TURN_RPS 1.20f
+#define ROUTE_START_SPEED_MPS 0.055f // 检测分叉前慢速循迹。
+#define ROUTE_FIND_TIMEOUT_S 8.0f // 出框找线超时
+#define ROUTE_MARKER_TIMEOUT_S 12.0f // 等待全黑分叉超时
+#define ROUTE_ADVANCE_TIMEOUT_S 3.5f // 路口前移超时
+#define ROUTE_STRAIGHT_ADVANCE_M 0.025f // 直行路线前移距离
+#define ROUTE_TURN_TIMEOUT_S 3.2f // 分叉转向超时
+#define ROUTE_ALIGN_RPS 0.65f // 转过最小角度后的找线角速度
+#define ROUTE_ALIGN_TIMEOUT_S 1.2f // 接线超时
+#define ROUTE_ALIGN_MIN_S 0.15f // 接线最短时间
 #define CHASSIS_MERGE_TRIAL_SPEED_MPS 0.075f
 #define CHASSIS_CURVE_MERGE_SPEED_MPS 0.075f // 仅曲线汇合阶段提速；等待与接线共用。
 // 从实际全黑分叉起算的沿线距离初值，需用实测记录修正。
-#define CHASSIS_MERGE_ROUTE1_M 1.64f
-#define CHASSIS_MERGE_ROUTE2_M 1.91f
-#define CHASSIS_MERGE_ROUTE3_M 1.55f
+#define CHASSIS_MERGE_ROUTE1_M 1.88f
+#define CHASSIS_MERGE_ROUTE2_M 1.90f
+#define CHASSIS_MERGE_ROUTE3_M 1.60f
 #define CHASSIS_MERGE_PREPARE_AHEAD_M 0.25f
 #define CHASSIS_MERGE_EARLY_M 0.12f // 轮胎紧固后，曲线/钝角汇合观察累计提前120mm；直角不变。
 #define CHASSIS_CURVE_MERGE_DELAY_M 0.09f // 曲线比原观察入口晚90mm。
 #define CHASSIS_MERGE_WINDOW_AFTER_M 0.15f
 #define CHASSIS_MERGE_PASS_TIMEOUT_S 3.0f
 #define CHASSIS_MERGE_PASS_MAX_M 0.20f
-#define CHASSIS_MERGE_PASS_MIN_M 0.04f
+#define CHASSIS_MERGE_PASS_MIN_M 0.01f
 #define CHASSIS_MERGE_PASS_TURN_RPS 0.50f
 #define CHASSIS_MERGE_EXIT_COUNT 5U
 #define CHASSIS_MERGE_CANDIDATE_STEP_MM 30.0f // 允许外侧43mm到内侧15mm的相邻过渡。
@@ -274,12 +289,6 @@
 #define CHASSIS_MERGE_RECOVER_TURN_RPS 0.50f
 #define CHASSIS_MERGE_RECOVER_MAX_S 1.0f // 本次汇合累计恢复时间，包含在3秒总预算中。
 // 模式1统一使用同一套循迹算法，不按直角、钝角或锐角切换；三条路线共用此补偿。
-// 循迹试车上电启动：初始化完成后进入模式1，该模式允许无遥控运行。
-// 改为0后恢复遥控切模式启动。
-#ifndef CHASSIS_LINE_TEST_BOOT_START
-#define CHASSIS_LINE_TEST_BOOT_START 0U // 上电保持初始化/遥控待命，收到遥控模式命令后再切换。
-#endif
-#define CHASSIS_LINE_TEST_STANDALONE (CHASSIS_REMOTE_LINE_TEST && CHASSIS_LINE_TEST_BOOT_START)
 #define CHASSIS_REMOTE_LINE_LATERAL_DECEL 2.0f // 循迹时横移目标归零的减速度，单位m/s²。
 #define CHASSIS_REMOTE_LINE_PERIOD_S 0.010f // 循迹10ms一次，和轮速PI同步。
 #define CHASSIS_REMOTE_LINE_FORWARD_MPS 0.21f // 连续居中确认后的前进速度，单位m/s；偏差大时仍降速。
@@ -334,9 +343,9 @@
 
 // 自动流程：遥控进入自动后，等待视觉数字再选路。
 #define CHASSIS_AUTO_MOTION_READY       1U  // 自动模式由遥控启动，等待视觉选路。
-#define CHASSIS_SECOND_GAP_MIN_M 0.90f // 从绿灯放行、第二段里程归零处起算，允许全白断线的窗口起点。
-#define CHASSIS_SECOND_GAP_MAX_M 1.10f // 第二段全白断线窗口终点。
-#define CHASSIS_SECOND_GAP_MAX_TRAVEL_M 0.080f // 从实际全白起点计，跨线最多80mm。
+#define CHASSIS_SECOND_CORNER_RAD 1.308997f // 编码器累计转向约75度后开始确认出弯。
+#define CHASSIS_SECOND_STABLE_M 0.030f // 连续居中循迹30mm后允许跨越断线。
+#define CHASSIS_SECOND_GAP_MAX_TRAVEL_M 0.200f // 从实际全白起点计，跨线最多200mm。
 #define CHASSIS_LIGHT_APPROACH_MPS 0.05f // 圆环出口后低速循迹接近信号灯。
 #define CHASSIS_GAP_SPEED_MPS          0.15f // 断线跨越速度，第二段隧道内断线使用
 #define CHASSIS_GAP_TIMEOUT_S          3.0f  // 断线跨越及重新见线确认的最长时间

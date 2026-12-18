@@ -1,20 +1,23 @@
 /**
  * @file    app_vision.c
- * @brief   视觉消息有效性实现：路线锁存、灯色时效、心跳在线判断。
+ * @brief   视觉消息有效性实现：路线更新、灯色时效、心跳在线判断。
  * @owner   电控B
  */
 
 #include "app_vision.h"
+#include "app_line_task.h"
 #include "app_config.h"
 #include "vision_protocol.h"
 #include "main.h"           /* HAL_GetTick */
 #include "bsp_uart.h"      /* 舵机指令直通 */
 
-/** 已锁定的路线：0 = 未锁定，1~3 = 已锁定 */
+/** 最近有效路线，0 表示尚未收到 */
 static uint8_t s_route;
 
 /** 当前有效灯色（0 = 无有效值） */
 static uint8_t s_light;
+static uint8_t s_green_count;
+static uint32_t s_green_tick;
 
 /** 灯色最近一次更新时间 */
 static uint32_t s_light_tick;
@@ -77,23 +80,19 @@ static void App_Vision_CheckSeq(uint8_t seq)
  * @brief 处理选路帧（0x10）
  * @param frame 帧数据
  * @return 无
- * @note  只锁第一次：route 1~3 且 conf 达到门限才锁；锁定后不再改变
+ * @note  保留最近有效数字，分叉处由循迹任务锁定路线。
  */
 static void App_Vision_HandleRoute(const VisionFrame_t *frame)
 {
-    if (s_route != 0U)
-    {
-        return;
-    }
-
-    if ((frame->vision_route == 0U) || (frame->vision_conf < VISION_CONF_MIN))
+    if (frame->vision_route < 1U || frame->vision_route > 3U ||
+        frame->vision_conf < VISION_CONF_MIN || frame->vision_route == s_route)
     {
         return;
     }
 
     s_route = frame->vision_route;
 
-    LOG("vision route locked -> %u (conf=%u)\r\n", s_route, frame->vision_conf);
+    LOG("vision route updated -> %u (conf=%u)\r\n", s_route, frame->vision_conf);
 }
 
 /**
@@ -105,7 +104,20 @@ static void App_Vision_HandleRoute(const VisionFrame_t *frame)
  */
 static void App_Vision_HandleLight(const VisionFrame_t *frame, uint32_t now)
 {
-    if (frame->vision_conf < VISION_CONF_MIN)
+    const uint8_t stop_light = frame->vision_light == VISION_LIGHT_RED ||
+                               frame->vision_light == VISION_LIGHT_YELLOW;
+    const uint8_t min_conf = stop_light ? VISION_STOP_LIGHT_CONF_MIN : VISION_CONF_MIN;
+    // 只按新收到的灯色帧累计，不能反复读取同一个缓存绿灯放行。
+    if (frame->vision_light == VISION_LIGHT_GREEN && frame->vision_conf >= min_conf) {
+        if (now - s_green_tick > VISION_MSG_TTL_MS) s_green_count = 0U;
+        s_green_tick = now;
+        if (s_green_count < VISION_GREEN_CONFIRM_FRAMES) ++s_green_count;
+        if (s_green_count < VISION_GREEN_CONFIRM_FRAMES) return;
+    } else {
+        s_green_count = 0U;
+        if (s_light == VISION_LIGHT_GREEN) s_light = VISION_LIGHT_UNKNOWN;
+    }
+    if (frame->vision_conf < min_conf)
     {
         return;
     }
@@ -119,6 +131,8 @@ static void App_Vision_HandleLight(const VisionFrame_t *frame, uint32_t now)
 
     s_light = frame->vision_light;
     s_light_tick = now;
+    if (stop_light)
+        App_Line_Task_RecordLight(now, s_light, frame->vision_conf);
 
     /* 有效期跟着视觉走：ttl 单位 50 ms；没填（0）时退回默认值 */
     s_light_ttl_ms = (uint16_t)((uint16_t)frame->vision_ttl_50ms * 50U);
@@ -202,6 +216,8 @@ void App_Vision_Init(void)
     s_route = 0U;
     s_light = 0U;
     s_light_tick = 0U;
+    s_green_count = 0U;
+    s_green_tick = 0U;
     s_heartbeat_tick = 0U;
     s_vision_ok = 0U;
     s_camera_ok = 0U;
@@ -312,6 +328,14 @@ void App_Vision_Update(void)
 uint8_t App_Vision_GetRoute(void)
 {
     return s_route;
+}
+
+void App_Vision_ClearLight(void)
+{
+    s_light = VISION_LIGHT_UNKNOWN;
+    s_light_tick = 0U;
+    s_green_count = 0U;
+    s_green_tick = 0U;
 }
 
 uint8_t App_Vision_GetLight(void)
