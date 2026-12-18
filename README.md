@@ -1,5 +1,4 @@
-# 萝卜杯
-
+# RoboMaster 萝卜杯
 这是基于 STM32F103RCTx、FreeRTOS 和四轮麦克纳姆底盘的 RoboMaster 小车电控工程。项目负责底盘运动、四轮速度闭环、灰度循迹、路线选择、汇合、圆环、红绿灯停车、第二段断线通过和终点停车。视觉程序运行在 MaixCAM 上，通过串口向主控发送数字牌和灯色消息。
 
 ## 当前自动流程
@@ -81,98 +80,6 @@ bsp
 ```
 
 普通循迹算法位于 `components/line_follow.c`。应用层负责选择当前任务，底盘层负责速度斜坡、运动学和四轮 PI。行为树目前是后续架构学习方向，比赛版本仍使用现有状态机任务链。
-
-## 通信系统
-
-### 串口分配
-
-| 通道 | 硬件接口 | 连接对象 | 接收方式 |
-|---|---|---|---|
-| 视觉 | USART3 | MaixCAM | DMA |
-| 遥控 | UART4 | 手持遥控器 | DMA |
-| 舵机 | UART5 | 总线舵机 | 单字节中断 |
-| 调试日志 | USART3 TX | 调试终端 | 阻塞发送 |
-
-串口抽象位于 `bsp/bsp_uart.c` 和 `bsp/bsp_uart.h`。视觉和遥控使用环形缓冲区，主循环通过协议解析器取出完整帧，舵机通道使用中断接收。
-
-### 遥控通信
-
-`components/remote_protocol.c` 负责检查帧头、协议版本、类型、长度和 CRC8，并解析摇杆、按键、模式、地形和槽位字段。`application/app_remote.c` 根据有效帧更新遥控状态，超过失联时间后调用 `App_Robot_OnLinkLost()`，整机回到安全模式并停止底盘出力。
-
-遥控模式由 `application/app_robot.c` 管理，当前主要包括自动模式、手动底盘模式、机械臂调试模式和底盘调试模式。模式切换由遥控帧触发，自动流程由 `app_line_task.c` 推进。
-
-### 视觉通信协议
-
-视觉协议定义在 `components/vision_protocol.h` 和 `components/vision_protocol.c`。帧格式如下：
-
-```text
-AA 55 VER TYPE LEN DATA CRC8
-```
-
-| 类型 | 数值 | 内容 |
-|---|---:|---|
-| 路线 | `0x10` | 数字牌路线1、2、3，置信度、有效期和序号 |
-| 灯色 | `0x11` | 红、绿、黄，置信度、有效期和序号 |
-| 心跳 | `0x12` | 在线状态和视觉端帧率 |
-
-`application/app_vision.c` 负责消息时效、序号、在线状态和灯色确认。号码牌只在起步选路阶段使用，灯色只在任务进入有效区域后参与停车和放行。
-
-## 机械臂系统
-
-机械臂代码位于 `application/app_arm.c` 和 `application/app_arm.h`，通过 UART5 控制4个总线舵机。
-
-```text
-底座旋转 → 下臂 → 上臂 → 夹具
-```
-
-机械臂使用分段开环动作表。每个动作由多个目标脉宽和持续时间组成，`App_Arm_Update()` 每10ms推进当前动作。动作完成根据时间和动作段索引判断，不读取舵机角度反馈。
-
-当前动作接口包括：
-
-- `ARM_ACT_PREPARE` 夹取预备，进入伸臂态
-- `ARM_ACT_SAFE` 回到垂直安全位
-- `ARM_ACT_STOW` 收纳
-- `ARM_ACT_SLOT` 移动到当前槽位
-- `ARM_ACT_GRIP_OPEN` 张开夹具
-- `ARM_ACT_AUTO_INIT` 进入自动任务时摆到伸臂态
-- `ARM_ACT_AUTO_PLACE` 自动阶段完成后的放置动作
-
-自动机械臂由 `application/app_auto_arm.c` 管理。进入自动模式时执行初始化，循迹状态变成 `LINE_FLOW_STAGE_DONE` 后执行一次自动放置。机械臂忙碌时底盘互锁会限制运动，防止机构动作期间底盘继续高速移动。
-
-机械臂动作参数和舵机脉宽位于 `application/app_arm.c`，当前自动放置动作仍需要根据实物位置继续标定。机械臂控制属于开环动作，舵机实际安装角度和负载会影响动作结果。
-
-## 底盘与电机系统
-
-`application/app_chassis.c` 是底盘应用入口，负责启动检查、目标速度、速度斜坡、编码器里程、停止确认和故障状态。`components/mecanum.c` 负责麦轮运动学，把 `vx`、`vy`、`wz` 转换为四个轮子的目标速度。
-
-四轮 PI、编码器方向、输出方向和正反转补偿集中在底盘配置和轮子控制模块中。底盘硬件访问由 `app_chassis_io.c`、`bsp/bsp_motor.c` 和编码器接口完成。底盘最终执行链为：
-
-```text
-遥控或循迹目标速度
-    ↓
-速度限制和斜坡
-    ↓
-麦轮运动学
-    ↓
-四轮目标速度
-    ↓
-编码器反馈和 PI
-    ↓
-PWM 与方向输出
-```
-
-## 调试和数据观测
-
-主控日志通过 `bsp/bsp_log.c` 输出。循迹任务保留路线阶段、探头采样、灯色事件、断线状态和停车原因记录。使用 STM32CubeMonitor 或调试器可以重点观察：
-
-- `line_merge_trial.stage` 当前自动阶段
-- `line_merge_trial.stop_reason` 首次停车原因
-- `line_merge_trial.second_m` 第二段里程
-- `line_light_diag` 灯色处理诊断
-- `App_Line_Tunnel_GetStatus()` 对应的断线状态
-- 四个轮子的目标速度、实际速度和 PI 输出
-
-读取实车数据时，应同时记录烧录的红蓝版本、视觉在线状态、路线编号、探头图案、编码器里程和停车原因。
 
 ## 视觉通信
 
