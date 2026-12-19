@@ -71,6 +71,12 @@ void App_Arm_Init(void);
 void App_Arm_BootHome(void);
 
 /**
+ * @brief 上电夹紧：把 4 号夹具夹到夹紧位（1300 / T550）
+ * @note  在 App_Arm_BootHome() 之后等 2 秒再调用
+ */
+void App_Arm_BootClamp(void);
+
+/**
  * @brief 10 ms 主环：推进当前动作的分段
  * @param  无
  * @return 无

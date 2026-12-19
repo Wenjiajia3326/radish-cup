@@ -349,6 +349,10 @@
 #define CHASSIS_LIGHT_APPROACH_MPS 0.05f // 圆环出口后低速循迹接近信号灯。
 #define CHASSIS_GAP_SPEED_MPS          0.15f // 断线跨越速度，第二段隧道内断线使用
 #define CHASSIS_GAP_TIMEOUT_S          3.0f  // 断线跨越及重新见线确认的最长时间
+
+// 到达终点（stage==DONE）后退一点：负 vx = 后退。0 = 不后退。
+#define CHASSIS_DONE_BACK_SPEED_MPS    (-0.15f) // 终点位移速度，m/s（实测这个符号才是往后退）
+#define CHASSIS_DONE_BACK_TICKS        159U    // 后退持续拍数（10ms/拍）：159 拍 = 1.59 秒
 // 本地遥控试车补充，未实测；切模式停车后必须能完成停稳确认。原值均为0.0f。
 #define CHASSIS_STOP_WHEEL_RPS         0.20f
 #define CHASSIS_STOP_CONFIRM_S         0.10f // 有效四轮反馈连续停稳时间。
