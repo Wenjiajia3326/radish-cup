@@ -171,6 +171,13 @@ void StartRobotTask(void *argument)
     /* 自测结束后再回中位，避免被自测里的 PDST 打断 */
     App_Arm_BootHome();
 
+    /* 留 3 秒给人把积木放到夹爪上，然后 4 号夹紧 */
+    HAL_Delay(3000U);
+    App_Arm_BootClamp();
+
+    /* 夹紧后接一个 1.5 秒的"全 0 段"：不动任何关节，只等时间 */
+    HAL_Delay(1500U);
+
     // 仅启动一次，保存底盘是否准备成功。
     chassis_ready = App_Chassis_Start(); // 检查配置并初始化底盘，把启动结果保存下来。
 
@@ -261,8 +268,14 @@ void StartRobotTask(void *argument)
         Chassis_Control_SetLateralDecel(
             mode == APP_MODE_COMP_AUTO_V ? CHASSIS_REMOTE_LINE_LATERAL_DECEL : 0.0f);
         // 模式1对三条路线和各种弯角都使用同一套循迹；旋转中心前移量统一来自配置。
+        /* 切自动时机械臂要先回安全再伸臂；动作期间 drive_ok=0，
+         * 直接跑循迹会被判成"不允许"→ FAILED。所以 AUTO_INIT 期间不启动循迹，
+         * 等机械臂摆完再开始。 */
+        const uint8_t auto_arm_init =
+            (uint8_t)((App_Arm_IsBusy() != 0U) && (App_Arm_GetAction() == ARM_ACT_AUTO_INIT));
+
         drive_ok = App_Line_Task_Run(
-            mode == APP_MODE_COMP_AUTO_V, drive_ok, dt_s);
+            (uint8_t)((mode == APP_MODE_COMP_AUTO_V) && (auto_arm_init == 0U)), drive_ok, dt_s);
 #endif
         // 不许出力时返回0属于正常情况，不能据此取消启动成功状态。
         (void)App_Chassis_Run(&motor_map, drive_ok, dt_s);
