@@ -29,6 +29,19 @@ static uint32_t trial_sequence, trial_capture_remaining; // 最近采样序号�
 static void TrialBefore(uint8_t active);
 static void TrialAfter(uint8_t permitted);
 
+/* ---- 到达终点后的后退状态机 ---- */
+typedef enum
+{
+    LINE_BACK_IDLE = 0,     /* 不在终点 / 未开始 */
+    LINE_BACK_WAIT_STOP,    /* 到终点，先等车停稳 */
+    LINE_BACK_MOVING,       /* 正在后退 */
+    LINE_BACK_DECEL,        /* 后退结束，等它减速停稳 */
+    LINE_BACK_DONE          /* 完全停稳，可以放机械臂了 */
+} LineBackState_t;
+
+static LineBackState_t state_back = LINE_BACK_IDLE;     /* 后退状态 */
+static uint16_t s_back_ticks;                           /* 已后退拍数 */
+
 enum {
     LINE_MERGE_PASS_NORMAL = 0U,
     LINE_MERGE_PASS_ACTIVE = 1U,
@@ -218,6 +231,13 @@ void App_Line_Task_RecordLight(uint32_t tick_ms, uint8_t light, uint8_t confiden
     };
 }
 
+// 到终点后、后退完成前（等停稳 + 后退中）机械臂都要等
+uint8_t App_Line_Task_Backing(void)
+{
+  return (uint8_t)((line_merge_trial.stage == LINE_FLOW_STAGE_DONE) &&
+                   (state_back != LINE_BACK_DONE));
+}
+
 uint8_t App_Line_Task_Run(uint8_t active, uint8_t permitted, float dt_s)
 {
   if (!active) {
@@ -267,10 +287,66 @@ uint8_t App_Line_Task_Run(uint8_t active, uint8_t permitted, float dt_s)
   if (active && line_merge_trial.stage == LINE_FLOW_STAGE_DONE)
     line_active = 0U;
   uint8_t result = App_Remote_Line_Update(line_active, permitted, dt_s);
-  if (active && line_merge_trial.stage == LINE_FLOW_STAGE_DONE)
+
+  /* ---- 到终点后的后退：状态机 ---- */
+  if (active != 0U)
   {
-    const ChassisSpeed stopped = {0};
-    if (permitted && !App_Chassis_SetTarget(&stopped)) result = 0U;
+    if (line_merge_trial.stage == LINE_FLOW_STAGE_DONE)
+    {
+      ChassisSpeed cmd = {0};
+
+      switch (state_back)
+      {
+      case LINE_BACK_IDLE:
+        /* 刚到终点：进入等停稳 */
+        state_back = LINE_BACK_WAIT_STOP;
+        s_back_ticks = 0U;
+        break;
+
+      case LINE_BACK_WAIT_STOP:
+        /* 车还在往前滑（斜坡减速中），必须等它真停稳再后退 */
+        if (Chassis_Control_IsStopped(CHASSIS_STOP_WHEEL_RPS) != 0U)
+        {
+          state_back = LINE_BACK_MOVING;
+          s_back_ticks = 0U;
+        }
+        break;
+
+      case LINE_BACK_MOVING:
+        if (s_back_ticks < CHASSIS_DONE_BACK_TICKS)
+        {
+          s_back_ticks++;
+          cmd.vx = CHASSIS_DONE_BACK_SPEED_MPS;
+        }
+        else
+        {
+          state_back = LINE_BACK_DECEL;
+        }
+        break;
+
+      case LINE_BACK_DECEL:
+        /* 位移结束，等斜坡把车完全停稳；停稳前不给机械臂放 */
+        if (Chassis_Control_IsStopped(CHASSIS_STOP_WHEEL_RPS) != 0U)
+        {
+          state_back = LINE_BACK_DONE;
+        }
+        break;
+
+      case LINE_BACK_DONE:
+      default:
+        break;      /* cmd = 0：停车 */
+      }
+
+      if ((permitted != 0U) && (App_Chassis_SetTarget(&cmd) == 0U))
+      {
+        result = 0U;
+      }
+    }
+    else
+    {
+      state_back = LINE_BACK_IDLE;
+      s_back_ticks = 0U;
+    }
   }
 #if CHASSIS_MERGE_TRIAL_ENABLE
   TrialAfter(result);

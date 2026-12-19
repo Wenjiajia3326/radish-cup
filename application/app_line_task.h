@@ -72,6 +72,9 @@ extern volatile LineLightEvent line_stop_light;
 void App_Line_Task_RecordLight(uint32_t tick_ms, uint8_t light, uint8_t confidence);
 /// @brief 自动循迹周期入口：更新阶段、执行控制并确认阶段结果。
 uint8_t App_Line_Task_Run(uint8_t active, uint8_t permitted, float dt_s);
+
+/// @brief 到终点后是否还在后退，1在后退（机械臂自动放置要等它退完）
+uint8_t App_Line_Task_Backing(void);
 /// @brief 自动模式进入时清除上次流程状态，不启动电机。
 void App_Line_Task_Init(void);
 #endif
