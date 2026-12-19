@@ -41,6 +41,12 @@ void App_Auto_Arm_Update(uint8_t auto_active)
         return;
     }
 
+    /* 到终点后底盘要先后退一点，退完再放（否则机械臂一动 drive_ok=0，车动不了） */
+    if (App_Line_Task_Backing() != 0U)
+    {
+        return;
+    }
+
     s_place_done = 1U;
     App_Arm_AutoPlace();
     LOG("auto arm: 循迹完成，执行放置\r\n");
